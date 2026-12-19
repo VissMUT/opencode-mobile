@@ -7,6 +7,22 @@ import UIKit
 @MainActor
 struct HomeFeatureTests {
 
+  @Test
+  func screenSendMatchesBrowserAskAndComposerActions() {
+    let server = OpenCodeServer(url: "https://saved.example", username: "kit", password: "test")
+    let session = OpenCodeSession(id: "ses_first", title: "First", projectID: "p", directory: "/work", updatedAt: .now)
+    var state = HomeFeature.State(server: server, snapshot: .init(projects: [], sessions: [session], activeSessionIDs: []))
+    state.sessionDetail = SessionFeature.State(server: server, session: session, cachedItems: [])
+    state.sessionDetail?.isAwaitingReply = true
+    state.sessionDetail?.browser.askDraft = "What does this change?"
+    #expect(state.noteScreenSendIfAccepted(detail: state.sessionDetail, action: .browser(.askSent), at: .now) == nil)
+    #expect(state.noteScreenSendIfAccepted(detail: state.sessionDetail, action: .sendTapped, at: .now) == session.id)
+    state.sessionDetail?.browser.askDraft = ""
+    #expect(state.noteScreenSendIfAccepted(detail: state.sessionDetail, action: .browser(.askSent), at: .now) == session.id)
+    #expect(SessionFeature.Action.browser(.askSent).isBrowserAskSent)
+    #expect(!SessionFeature.Action.sendTapped.isBrowserAskSent)
+  }
+
   /// Notifications need a server plugin most people won't have yet, so a send
   /// never interrupts with an offer: they're turned on in Settings.
   @Test

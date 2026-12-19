@@ -667,7 +667,7 @@ extension HomeFeature.State {
     at date: @autoclosure () -> Date
   ) -> String? {
     guard let detail, detail.isAwaitingReply,
-          action == .browser(.askSent)
+          action.isBrowserAskSent
             ? detail.browser.askDraft.isEmpty
             : action.sendsComposer && !detail.hasPromptContent && !detail.isAnsweringRequest,
           let rootID = sessionDetail?.familyRootID ?? sessionDetail?.session?.id ?? detail.familyRootID ?? detail.session?.id
@@ -707,5 +707,12 @@ extension SessionFeature.Action {
     case .sendTapped, .queueTapped, .deferredSendReady, .sharedSendRequested: true
     default: false
     }
+  }
+
+  /// Pattern match instead of `self == .browser(.askSent)`: the synthesized
+  /// enum equality has a huge stack frame and overflows the 1 MB main-thread
+  /// stack at the bottom of the TCA reducer chain on Send.
+  var isBrowserAskSent: Bool {
+    if case .browser(.askSent) = self { true } else { false }
   }
 }
